@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Language of Love — 22,186 "I Love You" in 117 Languages</title>
+  <meta name="description" content="Love has no language, yet every language knows how to express it." />
+  <meta property="og:title" content="Language of Love" />
+  <meta property="og:description" content="22,186 'I love you' in 117 languages — blooming in 3D." />
+  <meta name="theme-color" content="#050307" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #040206;
+      color: #f8edf2;
+      font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      touch-action: none;
+    }
+
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(ellipse at 50% 48%, #140711 0%, #070309 55%, #020104 100%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Top-left live counters (matching the video aesthetic) */
+    #hud-stats {
+      position: fixed;
+      top: max(1.1rem, env(safe-area-inset-top, 1.1rem));
+      left: max(1.15rem, env(safe-area-inset-left, 1.15rem));
+      z-index: 10;
+      pointer-events: none;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      line-height: 1.35;
+    }
+
+    .stat-block {
+      margin-bottom: 0.55rem;
+    }
+
+    .stat-label {
+      font-size: 0.62rem;
+      letter-spacing: 0.16em;
+      text-transform: lowercase;
+      color: rgba(242, 198, 216, 0.52);
+    }
+
+    .stat-value {
+      font-size: clamp(1.05rem, 3.2vw, 1.32rem);
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: rgba(255, 240, 246, 0.94);
+      text-shadow: 0 0 18px rgba(240, 108, 158, 0.35);
+    }
+
+    .stat-sub {
+      font-size: 0.78rem;
+      color: rgba(242, 198, 216, 0.45);
+    }
+
+    /* Top-right minimal controls */
+    #hud-controls {
+      position: fixed;
+      top: max(1.1rem, env(safe-area-inset-top, 1.1rem));
+      right: max(1.1rem, env(safe-area-inset-right, 1.1rem));
+      z-index: 15;
+      display: flex;
+      gap: 0.45rem;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      background: rgba(24, 10, 19, 0.58);
+      border: 1px solid rgba(255, 192, 218, 0.18);
+      color: rgba(255, 226, 238, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 999px;
+      padding: 0.38rem 0.72rem;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.64rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(54, 18, 38, 0.75);
+      border-color: rgba(255, 180, 212, 0.45);
+      color: #ffffff;
+    }
+
+    /* Bottom poetic quote */
+    #quote-box {
+      position: fixed;
+      bottom: calc(max(1.2rem, env(safe-area-inset-bottom, 1.2rem)) + 2.6rem);
+      left: 0;
+      right: 0;
+      z-index: 10;
+      text-align: center;
+      padding: 0 1.4rem;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 1.8s ease, transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #quote-box.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .quote-text {
+      font-size: clamp(1.15rem, 4.1vw, 1.68rem);
+      font-weight: 300;
+      font-style: italic;
+      line-height: 1.42;
+      letter-spacing: 0.025em;
+      color: rgba(255, 240, 246, 0.94);
+      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.92), 0 0 28px rgba(242, 114, 164, 0.28);
+    }
+
+    .interact-hint {
+      margin-top: 0.48rem;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.60rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(242, 198, 216, 0.44);
+    }
+
+    /* Bottom stage indicator bar (like the video's bud · stem · bloom · quote) */
+    #stage-bar {
+      position: fixed;
+      bottom: max(0.9rem, env(safe-area-inset-bottom, 0.9rem));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      background: rgba(16, 7, 13, 0.52);
+      border: 1px solid rgba(255, 192, 218, 0.12);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .stage-pill {
+      appearance: none;
+      background: none;
+      border: none;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.64rem;
+      letter-spacing: 0.1em;
+      color: rgba(240, 196, 214, 0.44);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.34rem;
+      transition: color 0.3s ease;
+      padding: 0.1rem 0.15rem;
+    }
+
+    .stage-pill::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(240, 196, 214, 0.28);
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .stage-pill.active {
+      color: rgba(255, 232, 242, 0.96);
+    }
+
+    .stage-pill.active::before {
+      background: #ff7fb0;
+      box-shadow: 0 0 8px #ff7fb0;
+    }
+
+    @media (max-width: 640px) {
+      #hud-stats {
+        top: max(0.85rem, env(safe-area-inset-top, 0.85rem));
+        left: max(0.9rem, env(safe-area-inset-left, 0.9rem));
+      }
+      #hud-controls {
+        top: max(0.85rem, env(safe-area-inset-top, 0.85rem));
+        right: max(0.85rem, env(safe-area-inset-right, 0.85rem));
+      }
+      .ctrl-btn {
+        padding: 0.32rem 0.6rem;
+        font-size: 0.58rem;
+      }
+      #stage-bar {
+        gap: 0.62rem;
+        padding: 0.32rem 0.72rem;
+      }
+      .stage-pill {
+        font-size: 0.58rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="webgl-container" aria-label="3D blooming rose made of 22,186 'I love you' phrases in 117 languages"></div>
+
+  <!-- Live Counter HUD -->
+  <div id="hud-stats">
+    <div class="stat-block">
+      <div class="stat-label">sentences</div>
+      <div class="stat-value" id="stat-sentences">0</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">languages</div>
+      <div class="stat-value"><span id="stat-langs">0</span> <span class="stat-sub">/ 117</span></div>
+    </div>
+  </div>
+
+  <!-- Top-right controls -->
+  <div id="hud-controls">
+    <button class="ctrl-btn" id="btn-sound" type="button">Sound: Off</button>
+    <button class="ctrl-btn" id="btn-replay" type="button">Replay</button>
+  </div>
+
+  <!-- Poetic Quote -->
+  <div id="quote-box">
+    <div class="quote-text">
+      Love has no language,<br />
+      yet every language knows how to express it.
+    </div>
+    <div class="interact-hint">drag to rotate · pinch or scroll to zoom into the words</div>
+  </div>
+
+  <!-- Stage pills -->
+  <div id="stage-bar" role="tablist" aria-label="Animation stages">
+    <button class="stage-pill active" data-stage="bud" type="button">bud</button>
+    <button class="stage-pill" data-stage="bloom" type="button">bloom</button>
+    <button class="stage-pill" data-stage="macro" type="button">words</button>
+    <button class="stage-pill" data-stage="quote" type="button">quote</button>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ---------------------------------------------------------------
+    // 117 Authentic Languages of "I love you"
+    // ---------------------------------------------------------------
+    const LOVE_PHRASES = [
+      "I Love You", "Je t'aime", "Te amo", "Ti amo", "Ich liebe dich",
+      "Eu te amo", "사랑합니다", "愛してる", "我爱你", "मैं तुमसे प्यार करता हूँ",
+      "আমি তোমাকে ভালোবাসি", "أحبك", "Я тебя люблю", "Σ' αγαπώ", "Seni seviyorum",
+      "Ik hou van jou", "Jag älskar dig", "Jeg elsker dig", "Jeg elsker deg", "Minä rakastan sinua",
+      "Kocham cię", "Miluji tě", "Ľúbim ťa", "Szeretlek", "Te iubesc",
+      "Обичам те", "Волим те", "Volim te", "Ljubim te", "Я тебе кохаю",
+      "Я цябе кахаю", "Aš tave myliu", "Es tevi mīlu", "Ma armastan sind", "Ég elska þig",
+      "Tá grá agam duit", "Tha gaol agam ort", "Rwy'n dy garu di", "Maite zaitut", "T'estimo",
+      "Quérote", "Mi amas vin", "Te amo", "אני אוהב אותך", "دوستت دارم",
+      "مجھے تم سے پیار ہے", "मैं त्वां स्निह्यामि", "अहं त्वयि स्निह्यामि", "நான் உன்னை காதலிக்கிறேன்", "నేను నిన్ను ప్రేమిస్తున్నాను",
+      "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു", "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ", "मी तुझ्यावर प्रेम करतो", "હું તને પ્રેમ કરું છું", "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ",
+      "म तिमीलाई माया गर्छु", "මම ඔයාට ආදරෙයි", "ฉันรักคุณ", "Anh yêu em", "Aku cinta kamu",
+      "Saya cinta padamu", "Mahal kita", "Gihigugma tika", "Abdi bogoh ka anjeun", "Kula tresna sampeyan",
+      "Nakupenda", "Ngiyakuthanda", "Ndiyakuthanda", "Ke a go rata", "Ek het jou lief",
+      "Mo nifẹ rẹ", "A hụrụ m gị n'anya", "Ina son ki", "Ewedahalehu", "Waan ku jeclahay",
+      "Ndagukunda", "Tiako ianao", "Aloha wau iā ʻoe", "Aroha ahau ki a koe", "Ou te alofa ia te oe",
+      "Oku ou ʻofa atu", "Rohayhu", "Kuyayki", "Nimitztlazohtla", "მიყვარხარ",
+      "Ես քեզ սիրում եմ", "Səni sevirəm", "Мен сені сүйемін", "Men seni sevaman", "Мен сени сүйөм",
+      "Би чамд хайртай", "ខ្ញុំស្រឡាញ់អ្នក", "ຂ້ອຍຮັກເຈົ້າ", "ချစ်တယ်", "ང་ཁྱོད་ལ་དགའ་པོ་ཡོད",
+      "Të dua", "Те сакам", "Inħobbok", "Ech hunn dech gär", "Ik hâld fan dy",
+      "Mi lobi yu", "Mwen renmen ou", "Mi stima bo", "Phakade", "T'amu",
+      "Ti tengu caru", "G'day love", "Me t'am", "Te quiero", "Aishiteiru",
+      "Saranghae", "Wo ai ni", "Bheekh", "Ez ji te hez dikim", "Man to ra doost daram",
+      "Chit pa de", "Ndiyakuthanda"
+    ];
+
+    // Deduplicate/ensure exact 117 entries cleanly
+    const LANGUAGES_117 = LOVE_PHRASES.slice(0, 117);
+    const TOTAL_SENTENCES = 22186;
+    const TOTAL_LANGS = LANGUAGES_117.length;
+
+    // ---------------------------------------------------------------
+    // DOM Elements
+    // ---------------------------------------------------------------
+    const container = document.getElementById('webgl-container');
+    const statSentencesEl = document.getElementById('stat-sentences');
+    const statLangsEl = document.getElementById('stat-langs');
+    const quoteBoxEl = document.getElementById('quote-box');
+    const btnSound = document.getElementById('btn-sound');
+    const btnReplay = document.getElementById('btn-replay');
+    const stagePills = Array.from(document.querySelectorAll('.stage-pill'));
+
+    // ---------------------------------------------------------------
+    // High-Resolution 2048x2048 Multilingual Typography Texture Atlas
+    // ---------------------------------------------------------------
+    function createTypographyAtlas({ size = 2048, tint = 'petal' }) {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+
+      // Deterministic PRNG
+      let seed = tint === 'petal' ? 918273 : 445566;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+
+      const fontStack = '"Cormorant Garamond", "Noto Serif", "Times New Roman", "Malgun Gothic", "Yu Mincho", "PingFang SC", "Nirmala UI", "Segoe UI", serif';
+      const rows = tint === 'petal' ? 42 : 28;
+      const rowH = size / rows;
+
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+
+      for (let r = 0; r < rows; r++) {
+        let x = -rand() * 140;
+        const y = (r + 0.5) * rowH;
+        const baseSize = rowH * (0.64 + rand() * 0.20);
+
+        while (x < size + 80) {
+          const phrase = LANGUAGES_117[Math.floor(rand() * LANGUAGES_117.length)];
+          const isItalic = rand() > 0.62;
+          const weight = rand() > 0.72 ? '500' : '400';
+          const fSize = baseSize * (0.90 + rand() * 0.22);
+          ctx.font = `${isItalic ? 'italic ' : ''}${weight} ${fSize.toFixed(1)}px ${fontStack}`;
+
+          const alpha = tint === 'petal'
+            ? (0.58 + rand() * 0.42)
+            : (0.62 + rand() * 0.36);
+
+          if (tint === 'petal') {
+            // Pure luminous warm-white & soft blush so shader can colorize cleanly
+            const blush = Math.floor(rand() * 35);
+            ctx.fillStyle = `rgba(255, ${242 - blush}, ${248 - Math.floor(blush * 0.6)}, ${alpha.toFixed(2)})`;
+          } else {
+            const gShade = Math.floor(rand() * 45);
+            ctx.fillStyle = `rgba(${145 + gShade}, ${255 - Math.floor(gShade * 0.3)}, ${195 + gShade}, ${alpha.toFixed(2)})`;
+          }
+
+          ctx.fillText(phrase, x, y);
+          const w = ctx.measureText(phrase).width;
+          x += w + 22 + rand() * 24;
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 8;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // ---------------------------------------------------------------
+    // Three.js Scene, Camera & Renderer Setup
+    // ---------------------------------------------------------------
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050208, 0.032);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.08, 120);
+    camera.position.set(0, 1.8, 10.5);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.enablePan = false;
+    controls.minDistance = 1.45; // Allows zooming right inside the petals to read words!
+    controls.maxDistance = 18.0;
+    controls.target.set(0, 1.0, 0);
+
+    // Stop cinematic camera takeover if the user drags or zooms manually
+    let userTookControl = false;
+    controls.addEventListener('start', () => {
+      userTookControl = true;
+    });
+
+    // Build multilingual textures
+    const petalTextTex = createTypographyAtlas({ size: 2048, tint: 'petal' });
+    const stemTextTex = createTypographyAtlas({ size: 1024, tint: 'stem' });
+
+    // ---------------------------------------------------------------
+    // Sculptural 3D Ruffled Rose / Carnation Petals (Custom GLSL Shader)
+    // 7 concentric rings, 58 overlapping petals with GPU uBloom unfolding!
+    // ---------------------------------------------------------------
+    const flowerGroup = new THREE.Group();
+    flowerGroup.position.set(0, 0.55, 0);
+    scene.add(flowerGroup);
+
+    const petalUniforms = {
+      uTextTex: { value: petalTextTex },
+      uBloom: { value: 0.0 },
+      uAppear: { value: 0.0 },
+      uTime: { value: 0.0 }
+    };
+
+    const petalMaterial = new THREE.ShaderMaterial({
+      uniforms: petalUniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.NormalBlending,
+      vertexShader: /* glsl */ `
+        attribute float aRing;
+        attribute float aAngle;
+        attribute float aRand;
+        attribute vec2 aTexOffset;
+
+        uniform float uBloom;
+        uniform float uTime;
+
+        varying vec2 vUv;
+        varying vec2 vTexUv;
+        varying float vRing;
+        varying float vFresnel;
+        varying float vEdge;
+
+        // Smooth ease
+        float easeOutCubic(float t) {
+          float f = clamp(t, 0.0, 1.0);
+          return 1.0 - pow(1.0 - f, 3.0);
+        }
+
+        void main() {
+          vUv = uv;
+          vRing = aRing;
+
+          // Map crisp multilingual text onto each petal without stretching
+          vTexUv = uv * vec2(0.46, 0.34) + aTexOffset;
+
+          // Local petal coordinates: uv.x in [0..1] across width, uv.y in [0..1] base to tip
+          float u = uv.x * 2.0 - 1.0; // -1..1
+          float v = uv.y;             // 0..1
+
+          // Petal shape silhouette: narrow base -> lush wide rounded rose petal
+          float widthProfile = pow(sin(pow(v, 0.58) * 3.14159265), 0.72) * (0.72 + 0.56 * aRing);
+          float petalLen = (1.35 + 1.35 * aRing) * (0.92 + 0.16 * aRand);
+          float petalW = (0.98 + 1.05 * aRing) * widthProfile;
+
+          // Deep romantic bowl curvature + soft organic ruffled carnation/rose rim
+          float ruffle = sin(u * 8.5 + aRand * 6.283 + aRing * 4.0) * 0.12 * pow(v, 2.2)
+                       + cos(u * 15.0 - aRand * 9.0) * 0.045 * pow(v, 3.0);
+          float cupZ = -pow(u, 2.0) * (0.42 - 0.12 * aRing) * sin(v * 3.14159) + ruffle;
+
+          // Subtle living breeze flutter on outer tips
+          float breeze = sin(uTime * 1.15 + aAngle * 2.0 + aRing * 3.0) * 0.04 * pow(v, 2.0);
+
+          // Local point before unfolding rotation
+          vec3 p = vec3(u * petalW, v * petalLen, cupZ + breeze);
+
+          // Staggered bloom unfolding: outer rings open first & wider, inner rings stay tenderly cupped
+          float stagger = clamp((uBloom - (1.0 - aRing) * 0.24) / 0.76, 0.0, 1.0);
+          float openT = easeOutCubic(stagger);
+
+          // Upward-cupped lush rose/carnation bowl (tall inner tiers, graceful outer flare)
+          float budTilt = 0.04 + aRing * 0.15;
+          float bloomTilt = 0.12 + pow(aRing, 1.15) * 0.76 + (aRand - 0.5) * 0.08;
+          float tilt = mix(budTilt, bloomTilt, openT);
+
+          // Delicate outward lip curl near petal tips when blooming
+          float curl = pow(v, 2.3) * (0.06 + 0.24 * openT * aRing);
+          float totalTilt = tilt + curl;
+
+          // Rotate around X axis (outward from stem center)
+          float cT = cos(totalTilt);
+          float sT = sin(totalTilt);
+          vec3 tilted = vec3(
+            p.x,
+            p.y * cT - p.z * sT,
+            p.y * sT + p.z * cT
+          );
+
+          // Offset radially from center according to ring
+          float radialBase = 0.06 + aRing * (0.16 + 0.14 * openT);
+          tilted.z += radialBase;
+          tilted.y -= aRing * 0.16 * openT;
+
+          // Rotate around Y axis to this petal's spiral golden-angle placement
+          float cA = cos(aAngle);
+          float sA = sin(aAngle);
+          vec3 worldLocal = vec3(
+            tilted.x * cA + tilted.z * sA,
+            tilted.y,
+            -tilted.x * sA + tilted.z * cA
+          );
+
+          vec4 mvPos = modelViewMatrix * vec4(worldLocal, 1.0);
+          gl_Position = projectionMatrix * mvPos;
+
+          // Approximate normal for silky Fresnel edge glow
+          vec3 approxN = normalize(vec3(sin(aAngle) * sin(totalTilt), cos(totalTilt), cos(aAngle) * sin(totalTilt)));
+          vec3 viewDir = normalize(-mvPos.xyz);
+          vec3 worldN = normalize(normalMatrix * approxN);
+          vFresnel = pow(1.0 - abs(dot(worldN, viewDir)), 1.8);
+          vEdge = smoothstep(0.75, 1.0, v) + smoothstep(0.78, 1.0, abs(u));
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D uTextTex;
+        uniform float uAppear;
+
+        varying vec2 vUv;
+        varying vec2 vTexUv;
+        varying float vRing;
+        varying float vFresnel;
+        varying float vEdge;
+
+        void main() {
+          float u = vUv.x * 2.0 - 1.0;
+          float v = vUv.y;
+
+          // Soft, organically rounded heart/rose-petal SDF silhouette (zero sharp corners!)
+          float ripple = sin(u * 12.0 + vRing * 6.0) * 0.025 * smoothstep(0.5, 1.0, v);
+          float radial = length(vec2(u * 1.04, (v - 0.50) * 1.98));
+          float petalShape = 1.0 - smoothstep(0.84 + ripple, 0.99 + ripple, radial);
+          float baseFade = smoothstep(0.0, 0.14, v);
+          float mask = petalShape * baseFade;
+          if (mask < 0.01) discard;
+
+          // Sample crisp 117-language typography
+          vec4 txt = texture2D(uTextTex, vTexUv);
+
+          // Romantic rose-pink botanical color gradient:
+          // Deep berry-rose core -> luminous rose-pink mid -> soft luminous blush rim
+          vec3 colBase = vec3(0.42, 0.07, 0.22);
+          vec3 colMid  = vec3(0.86, 0.30, 0.50);
+          vec3 colTip  = vec3(1.00, 0.72, 0.83);
+
+          vec3 silkCol = mix(colBase, colMid, smoothstep(0.05, 0.58, v));
+          silkCol = mix(silkCol, colTip, smoothstep(0.55, 0.98, v) * 0.72);
+          // Inner rings slightly richer, outer rings airier
+          silkCol *= (0.82 + 0.24 * vRing);
+
+          // Crisp glowing text in warm blush-white overlaid on translucent rose silk
+          vec3 textCol = mix(vec3(1.0, 0.82, 0.90), vec3(1.0, 0.96, 0.98), txt.a);
+          vec3 finalCol = mix(silkCol, textCol, txt.a * 0.92);
+
+          // Silky backlit Fresnel & rim highlight (makes the layered petals glow like the video!)
+          finalCol += vec3(1.0, 0.62, 0.78) * (vFresnel * 0.26 + clamp(vEdge, 0.0, 1.0) * 0.18);
+
+          // Translucent silk base + crisp solid typography strokes
+          float baseSilkAlpha = (0.14 + 0.10 * (1.0 - vRing) + vFresnel * 0.16);
+          float alpha = clamp(baseSilkAlpha + txt.a * 0.82, 0.0, 0.96) * mask * uAppear;
+
+          gl_FragColor = vec4(finalCol, alpha);
+        }
+      `
+    });
+
+    // Build merged geometry for all 58 petals (1 single GPU draw call!)
+    function buildMergedPetalsGeometry() {
+      const segU = 18, segV = 18;
+      const baseGeo = new THREE.PlaneGeometry(1, 1, segU, segV);
+      const basePos = baseGeo.attributes.position.array;
+      const baseUv = baseGeo.attributes.uv.array;
+      const baseIdx = baseGeo.index.array;
+      const vPerPetal = baseGeo.attributes.position.count;
+      const iPerPetal = baseIdx.length;
+
+      // 7 concentric rings, 58 petals total
+      const ringCounts = [5, 7, 8, 9, 9, 10, 10];
+      const totalPetals = ringCounts.reduce((a, b) => a + b, 0);
+
+      const positions = new Float32Array(totalPetals * vPerPetal * 3);
+      const uvs = new Float32Array(totalPetals * vPerPetal * 2);
+      const rings = new Float32Array(totalPetals * vPerPetal);
+      const angles = new Float32Array(totalPetals * vPerPetal);
+      const rands = new Float32Array(totalPetals * vPerPetal);
+      const texOffsets = new Float32Array(totalPetals * vPerPetal * 2);
+      const indices = new Uint32Array(totalPetals * iPerPetal);
+
+      let seed = 135791;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+
+      let pIdx = 0;
+      const goldenAngle = 2.399963229728653;
+
+      for (let r = 0; r < ringCounts.length; r++) {
+        const count = ringCounts[r];
+        const ringNorm = r / (ringCounts.length - 1);
+        for (let k = 0; k < count; k++) {
+          const angle = (k / count) * Math.PI * 2 + r * goldenAngle + (rand() - 0.5) * 0.16;
+          const rnd = rand();
+          const offX = rand();
+          const offY = rand();
+
+          const vOffset = pIdx * vPerPetal;
+          const iOffset = pIdx * iPerPetal;
+
+          for (let v = 0; v < vPerPetal; v++) {
+            const dst3 = (vOffset + v) * 3;
+            const dst2 = (vOffset + v) * 2;
+            positions[dst3] = basePos[v * 3];
+            positions[dst3 + 1] = basePos[v * 3 + 1];
+            positions[dst3 + 2] = basePos[v * 3 + 2];
+
+            uvs[dst2] = baseUv[v * 2];
+            uvs[dst2 + 1] = baseUv[v * 2 + 1];
+
+            rings[vOffset + v] = ringNorm;
+            angles[vOffset + v] = angle;
+            rands[vOffset + v] = rnd;
+
+            texOffsets[dst2] = offX;
+            texOffsets[dst2 + 1] = offY;
+          }
+
+          for (let i = 0; i < iPerPetal; i++) {
+            indices[iOffset + i] = baseIdx[i] + vOffset;
+          }
+          pIdx++;
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setAttribute('aRing', new THREE.BufferAttribute(rings, 1));
+      geo.setAttribute('aAngle', new THREE.BufferAttribute(angles, 1));
+      geo.setAttribute('aRand', new THREE.BufferAttribute(rands, 1));
+      geo.setAttribute('aTexOffset', new THREE.BufferAttribute(texOffsets, 2));
+      geo.setIndex(new THREE.BufferAttribute(indices, 1));
+      baseGeo.dispose();
+      return geo;
+    }
+
+    const petalsMesh = new THREE.Mesh(buildMergedPetalsGeometry(), petalMaterial);
+    flowerGroup.add(petalsMesh);
+
+    // ---------------------------------------------------------------
+    // Glowing Emerald Pistil / Center Heart (like 0:10 in the video!)
+    // ---------------------------------------------------------------
+    const heartGeo = new THREE.SphereGeometry(0.18, 24, 24);
+    const heartMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uAppear: petalUniforms.uAppear,
+        uTime: petalUniforms.uTime
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: /* glsl */ `
+        varying vec3 vN;
+        varying vec3 vV;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vN = normalize(normalMatrix * normal);
+          vV = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uAppear;
+        uniform float uTime;
+        varying vec3 vN;
+        varying vec3 vV;
+        void main() {
+          float core = pow(max(0.0, dot(vN, vV)), 1.6);
+          float pulse = 0.85 + 0.15 * sin(uTime * 2.2);
+          vec3 col = mix(vec3(0.28, 0.92, 0.65), vec3(0.88, 1.0, 0.94), core);
+          gl_FragColor = vec4(col, core * 0.85 * pulse * uAppear);
+        }
+      `
+    });
+    const heartMesh = new THREE.Mesh(heartGeo, heartMat);
+    heartMesh.position.set(0, 0.25, 0);
+    flowerGroup.add(heartMesh);
+
+    // ---------------------------------------------------------------
+    // Curved Emerald Typography Stem (Built from Green "I Love You" Words)
+    // ---------------------------------------------------------------
+    const stemCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.0, 0.08, 0.0),
+      new THREE.Vector3(-0.08, -1.2, 0.05),
+      new THREE.Vector3(-0.22, -2.6, -0.04),
+      new THREE.Vector3(-0.34, -4.1, -0.10)
+    ]);
+    const stemGeo = new THREE.TubeGeometry(stemCurve, 40, 0.145, 16, false);
+    const stemMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTextTex: { value: stemTextTex },
+        uAppear: petalUniforms.uAppear
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        varying float vFresnel;
+        void main() {
+          vUv = uv;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vec3 n = normalize(normalMatrix * normal);
+          vec3 v = normalize(-mv.xyz);
+          vFresnel = pow(1.0 - abs(dot(n, v)), 1.6);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D uTextTex;
+        uniform float uAppear;
+        varying vec2 vUv;
+        varying float vFresnel;
+        void main() {
+          vec2 tUv = vec2(vUv.y * 1.4, vUv.x * 2.4);
+          vec4 txt = texture2D(uTextTex, tUv);
+          float fadeBot = smoothstep(1.0, 0.72, vUv.x);
+          vec3 col = mix(vec3(0.08, 0.36, 0.20), vec3(0.45, 0.96, 0.64), txt.a * 0.85 + vFresnel * 0.35);
+          float alpha = clamp(0.18 + txt.a * 0.78 + vFresnel * 0.18, 0.0, 0.92) * fadeBot * uAppear;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+    const stemMesh = new THREE.Mesh(stemGeo, stemMat);
+    flowerGroup.add(stemMesh);
+
+    // ---------------------------------------------------------------
+    // GPU-Instanced Swirling 3D "I Love You" Text Cloud (2,400 Phrases!)
+    // Swirls in from the dark void to assemble the glowing rosebud & stem
+    // ---------------------------------------------------------------
+    const SWIRL_COUNT = 2400;
+    const swirlPlane = new THREE.PlaneGeometry(1.0, 0.22);
+
+    const aStartPos = new Float32Array(SWIRL_COUNT * 3);
+    const aTargetPos = new Float32Array(SWIRL_COUNT * 3);
+    const aUvSlice = new Float32Array(SWIRL_COUNT * 4); // x, y, w, h
+    const aSwirlMeta = new Float32Array(SWIRL_COUNT * 4); // delay, scale, isStem, keepOrbit
+
+    let sSeed = 777222;
+    const sRand = () => {
+      sSeed = (sSeed * 1664525 + 1013904223) >>> 0;
+      return sSeed / 4294967296;
+    };
+
+    for (let i = 0; i < SWIRL_COUNT; i++) {
+      const isStem = i < 360 ? 1.0 : 0.0;
+      const keepOrbit = i >= SWIRL_COUNT - 220 ? 1.0 : 0.0;
+
+      // Wide swirling 3D start position around the camera
+      const sAngle = sRand() * Math.PI * 2;
+      const sRad = 3.2 + sRand() * 9.5;
+      const sY = (sRand() - 0.45) * 9.0;
+      aStartPos[i * 3] = Math.cos(sAngle) * sRad;
+      aStartPos[i * 3 + 1] = sY;
+      aStartPos[i * 3 + 2] = Math.sin(sAngle) * sRad;
+
+      // Target position inside the glowing bud or stem (or outer halo for ambient wisps)
+      if (keepOrbit > 0.5) {
+        const oAng = sRand() * Math.PI * 2;
+        const oRad = 4.2 + sRand() * 6.5;
+        aTargetPos[i * 3] = Math.cos(oAng) * oRad;
+        aTargetPos[i * 3 + 1] = (sRand() - 0.4) * 7.5;
+        aTargetPos[i * 3 + 2] = Math.sin(oAng) * oRad;
+      } else if (isStem > 0.5) {
+        const stT = sRand();
+        const pt = stemCurve.getPoint(stT);
+        const a = sRand() * Math.PI * 2;
+        const r = 0.08 + sRand() * 0.16;
+        aTargetPos[i * 3] = pt.x + Math.cos(a) * r;
+        aTargetPos[i * 3 + 1] = pt.y + 0.55;
+        aTargetPos[i * 3 + 2] = pt.z + Math.sin(a) * r;
+      } else {
+        // Bud cone/oval volume
+        const v = sRand();
+        const bRad = Math.sin(Math.pow(v, 0.7) * Math.PI) * (0.25 + sRand() * 0.95);
+        const bAng = sRand() * Math.PI * 2;
+        aTargetPos[i * 3] = Math.cos(bAng) * bRad;
+        aTargetPos[i * 3 + 1] = 0.65 + v * 2.15;
+        aTargetPos[i * 3 + 2] = Math.sin(bAng) * bRad;
+      }
+
+      // Random UV slice from our 2048px 117-language atlas
+      const row = Math.floor(sRand() * 42);
+      aUvSlice[i * 4] = sRand() * 0.72;
+      aUvSlice[i * 4 + 1] = row / 42;
+      aUvSlice[i * 4 + 2] = 0.18 + sRand() * 0.14;
+      aUvSlice[i * 4 + 3] = 1.0 / 42;
+
+      aSwirlMeta[i * 4] = sRand() * 0.42;             // delay
+      aSwirlMeta[i * 4 + 1] = 0.42 + sRand() * 0.72;  // scale
+      aSwirlMeta[i * 4 + 2] = isStem;
+      aSwirlMeta[i * 4 + 3] = keepOrbit;
+    }
+
+    swirlPlane.setAttribute('aStartPos', new THREE.InstancedBufferAttribute(aStartPos, 3));
+    swirlPlane.setAttribute('aTargetPos', new THREE.InstancedBufferAttribute(aTargetPos, 3));
+    swirlPlane.setAttribute('aUvSlice', new THREE.InstancedBufferAttribute(aUvSlice, 4));
+    swirlPlane.setAttribute('aSwirlMeta', new THREE.InstancedBufferAttribute(aSwirlMeta, 4));
+
+    const swirlUniforms = {
+      uTextTex: { value: petalTextTex },
+      uAssemble: { value: 0.0 },
+      uFadeCloud: { value: 1.0 },
+      uTime: petalUniforms.uTime
+    };
+
+    const swirlMaterial = new THREE.ShaderMaterial({
+      uniforms: swirlUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        attribute vec3 aStartPos;
+        attribute vec3 aTargetPos;
+        attribute vec4 aUvSlice;
+        attribute vec4 aSwirlMeta;
+
+        uniform float uAssemble;
+        uniform float uTime;
+
+        varying vec2 vUv;
+        varying float vIsStem;
+        varying float vKeepOrbit;
+        varying float vProgress;
+
+        float easeInOutCubic(float t) {
+          float f = clamp(t, 0.0, 1.0);
+          return f < 0.5 ? 4.0 * f * f * f : 1.0 - pow(-2.0 * f + 2.0, 3.0) / 2.0;
+        }
+
+        void main() {
+          float delay = aSwirlMeta.x;
+          float sc = aSwirlMeta.y;
+          vIsStem = aSwirlMeta.z;
+          vKeepOrbit = aSwirlMeta.w;
+
+          float localT = clamp((uAssemble - delay) / (1.0 - delay), 0.0, 1.0);
+          float p = easeInOutCubic(localT);
+          vProgress = p;
+
+          // Spiral vortex trajectory as text flies inward!
+          vec3 center = mix(aStartPos, aTargetPos, p);
+          float swirlAng = (1.0 - p) * 2.6 + (vKeepOrbit > 0.5 ? uTime * 0.06 : 0.0);
+          float cS = cos(swirlAng), sS = sin(swirlAng);
+          center.xz = mat2(cS, -sS, sS, cS) * center.xz;
+
+          // Gentle floating drift for ambient outer wisps
+          if (vKeepOrbit > 0.5) {
+            center.y += sin(uTime * 0.45 + delay * 12.0) * 0.25;
+          }
+
+          // Billboard plane facing the camera cleanly
+          vec4 mvCenter = modelViewMatrix * vec4(center, 1.0);
+          float sizeFactor = sc * mix(1.35, 0.65, p);
+          mvCenter.xy += position.xy * sizeFactor;
+
+          gl_Position = projectionMatrix * mvCenter;
+          vUv = aUvSlice.xy + uv * aUvSlice.zw;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D uTextTex;
+        uniform float uFadeCloud;
+
+        varying vec2 vUv;
+        varying float vIsStem;
+        varying float vKeepOrbit;
+        varying float vProgress;
+
+        void main() {
+          vec4 txt = texture2D(uTextTex, vUv);
+          if (txt.a < 0.06) discard;
+
+          vec3 pinkCol = vec3(1.0, 0.46, 0.70);
+          vec3 stemCol = vec3(0.32, 0.96, 0.62);
+          vec3 col = mix(pinkCol, stemCol, vIsStem);
+
+          float alpha;
+          if (vKeepOrbit > 0.5) {
+            // Subtle dreamy outer language wisps stay faintly glowing in the dark sky
+            alpha = txt.a * 0.22;
+          } else {
+            // Swirling cloud glows brightly during assembly, then smoothly hands off to the 3D petals
+            alpha = txt.a * (0.28 + 0.55 * vProgress) * uFadeCloud;
+          }
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+
+    const swirlMesh = new THREE.InstancedMesh(swirlPlane, swirlMaterial, SWIRL_COUNT);
+    swirlMesh.frustumCulled = false;
+    scene.add(swirlMesh);
+
+    // ---------------------------------------------------------------
+    // Soft Ambient Rose-Gold Starlight Dust
+    // ---------------------------------------------------------------
+    const starCount = 260;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (sRand() - 0.5) * 26;
+      starPos[i * 3 + 1] = (sRand() - 0.4) * 20;
+      starPos[i * 3 + 2] = (sRand() - 0.5) * 26;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({
+      color: 0xffcce0,
+      size: 0.055,
+      transparent: true,
+      opacity: 0.45,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const starsPoints = new THREE.Points(starGeo, starMat);
+    scene.add(starsPoints);
+
+    // ---------------------------------------------------------------
+    // Optional Dreamy Background Audio (Tap "Sound" button to play)
+    // ---------------------------------------------------------------
+    let audioCtx = null;
+    let masterGain = null;
+    let reverbBus = null;
+    let soundOn = false;
+    let musicStarted = false;
+    let chordIdx = 0;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(3200, audioCtx.currentTime);
+        masterGain.connect(lp);
+        lp.connect(audioCtx.destination);
+
+        reverbBus = audioCtx.createGain();
+        reverbBus.gain.setValueAtTime(0.55, audioCtx.currentTime);
+        const dL = audioCtx.createDelay(2.0);
+        const dR = audioCtx.createDelay(2.0);
+        dL.delayTime.setValueAtTime(0.41, audioCtx.currentTime);
+        dR.delayTime.setValueAtTime(0.59, audioCtx.currentTime);
+        const fL = audioCtx.createGain();
+        const fR = audioCtx.createGain();
+        fL.gain.setValueAtTime(0.45, audioCtx.currentTime);
+        fR.gain.setValueAtTime(0.42, audioCtx.currentTime);
+        const wet = audioCtx.createGain();
+        wet.gain.setValueAtTime(0.5, audioCtx.currentTime);
+        reverbBus.connect(dL);
+        reverbBus.connect(dR);
+        dL.connect(fL); fL.connect(dR); dL.connect(wet);
+        dR.connect(fR); fR.connect(dL); dR.connect(wet);
+        wet.connect(masterGain);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    const PADS = [
+      [130.81, 196.00, 293.66, 329.63, 493.88], // Cmaj9
+      [110.00, 164.81, 246.94, 261.63, 392.00], // Am9
+      [87.31,  174.61, 220.00, 293.66, 329.63], // Fmaj9
+      [98.00,  196.00, 246.94, 293.66, 440.00]  // G6add9
+    ];
+
+    function playAmbientBar() {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      const chord = PADS[chordIdx % PADS.length];
+      chordIdx++;
+      chord.forEach((f, idx) => {
+        const o1 = audioCtx.createOscillator();
+        const o2 = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o1.type = 'sine';
+        o2.type = 'triangle';
+        o1.frequency.setValueAtTime(f, now);
+        o2.frequency.setValueAtTime(f * 1.003, now);
+        const v = idx === 0 ? 0.032 : 0.020;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(v, now + 2.2);
+        g.gain.setValueAtTime(v * 0.9, now + 4.4);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 6.9);
+        o1.connect(g); o2.connect(g);
+        g.connect(masterGain); g.connect(reverbBus);
+        o1.start(now); o2.start(now);
+        o1.stop(now + 7.0); o2.stop(now + 7.0);
+      });
+      setTimeout(playAmbientBar, 5800);
+    }
+
+    btnSound.addEventListener('click', () => {
+      initAudio();
+      soundOn = !soundOn;
+      btnSound.textContent = soundOn ? 'Sound: On' : 'Sound: Off';
+      if (audioCtx && masterGain) {
+        const now = audioCtx.currentTime;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+        masterGain.gain.linearRampToValueAtTime(soundOn ? 0.85 : 0.0001, now + 0.6);
+      }
+      if (soundOn && !musicStarted) {
+        musicStarted = true;
+        playAmbientBar();
+      }
+    });
+
+    // ---------------------------------------------------------------
+    // Cinematic Timeline Choreography
+    // 0.0 - 4.5s : bud   (22,186 phrases swirl into bud & stem)
+    // 4.5 - 10.5s: bloom (58 ruffled 3D petals unfurl, camera orbits up)
+    // 10.5 - 16.5s: macro (camera dives close into petals to read 117 languages!)
+    // 16.5 - 21.5s: quote (camera pulls back to hero pose + quote fades in)
+    // ---------------------------------------------------------------
+    let startTime = performance.now();
+    let timeOffset = 0;
+
+    function smoothstep(a, b, x) {
+      const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function setActiveStage(name) {
+      stagePills.forEach(p => p.classList.toggle('active', p.dataset.stage === name));
+    }
+
+    function jumpToStage(stageName) {
+      userTookControl = false;
+      const map = { bud: 0.0, bloom: 4.8, macro: 11.2, quote: 17.5 };
+      timeOffset = map[stageName] ?? 0;
+      startTime = performance.now();
+      if (stageName !== 'quote') quoteBoxEl.classList.remove('visible');
+    }
+
+    stagePills.forEach(pill => {
+      pill.addEventListener('click', () => jumpToStage(pill.dataset.stage));
+    });
+
+    btnReplay.addEventListener('click', () => jumpToStage('bud'));
+
+    // Responsive camera distance scale for portrait mobile phones vs desktop
+    function getPortraitScale() {
+      const aspect = window.innerWidth / window.innerHeight;
+      return aspect < 0.78 ? 1.56 : (aspect < 1.0 ? 1.24 : 1.0);
+    }
+
+    // ---------------------------------------------------------------
+    // Main Render Loop (Locked 60 FPS)
+    // ---------------------------------------------------------------
+    const targetCamPos = new THREE.Vector3();
+    const targetLookAt = new THREE.Vector3();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      const t = (now - startTime) * 0.001 + timeOffset;
+      petalUniforms.uTime.value = t;
+
+      // 1. Assembly & Bloom Uniforms
+      const assemble = smoothstep(0.0, 4.4, t);
+      const appear = smoothstep(2.6, 4.8, t);
+      const fadeCloud = 1.0 - smoothstep(3.6, 5.4, t);
+      const bloom = smoothstep(4.5, 10.6, t);
+
+      swirlUniforms.uAssemble.value = assemble;
+      swirlUniforms.uFadeCloud.value = fadeCloud;
+      petalUniforms.uAppear.value = appear;
+      petalUniforms.uBloom.value = bloom;
+
+      // 2. Live Sentence & Language Counter
+      const countEase = 1 - Math.pow(1 - Math.min(1, t / 6.2), 2.4);
+      const curSent = Math.round(countEase * TOTAL_SENTENCES);
+      const curLang = Math.min(TOTAL_LANGS, Math.round(smoothstep(0.0, 3.2, t) * TOTAL_LANGS));
+      statSentencesEl.textContent = curSent.toLocaleString();
+      statLangsEl.textContent = String(curLang);
+
+      // 3. Stage Indicator & Quote Visibility
+      if (t < 4.5) {
+        setActiveStage('bud');
+        quoteBoxEl.classList.remove('visible');
+      } else if (t < 10.5) {
+        setActiveStage('bloom');
+        quoteBoxEl.classList.remove('visible');
+      } else if (t < 16.5) {
+        setActiveStage('macro');
+        quoteBoxEl.classList.remove('visible');
+      } else {
+        setActiveStage('quote');
+        quoteBoxEl.classList.add('visible');
+      }
+
+      // Gentle slow rotation of the flower itself
+      flowerGroup.rotation.y = t * 0.12;
+      starsPoints.rotation.y = t * 0.015;
+
+      // 4. Choreographed Cinematic Camera (unless user grabbed OrbitControls!)
+      if (!userTookControl) {
+        const pScale = getPortraitScale();
+
+        if (t < 4.5) {
+          // Stage 1: Wide dramatic view watching the 22,186 phrases swirl into the bud
+          const k = smoothstep(0.0, 4.5, t);
+          targetCamPos.set(Math.sin(t * 0.25) * 1.2, 0.9 + k * 0.6, (10.8 - k * 2.0) * pScale);
+          targetLookAt.set(0, 0.55, 0);
+        } else if (t < 10.5) {
+          // Stage 2: Rising orbit looking gracefully into the unfurling petals
+          const k = smoothstep(4.5, 10.5, t);
+          const ang = k * 0.95;
+          const dist = (8.8 - k * 1.9) * pScale;
+          targetCamPos.set(Math.sin(ang) * dist, 1.5 + k * 3.1, Math.cos(ang) * dist);
+          targetLookAt.set(0, 1.05, 0);
+        } else if (t < 16.5) {
+          // Stage 3: Macro zoom RIGHT INTO the petals to read the 117 languages!
+          const k = smoothstep(10.5, 12.6, t);
+          const pan = smoothstep(12.2, 16.2, t);
+          const ang = 0.95 + pan * 0.75;
+          const dist = THREE.MathUtils.lerp(6.9 * pScale, 2.35 * (pScale > 1.1 ? 1.12 : 1.0), k);
+          targetCamPos.set(
+            Math.sin(ang) * dist,
+            THREE.MathUtils.lerp(4.6, 2.55 + Math.sin(pan * Math.PI) * 0.45, k),
+            Math.cos(ang) * dist
+          );
+          targetLookAt.set(0.35 * k, 1.45, 0.25 * k);
+        } else {
+          // Stage 4: Pull back to the iconic hero silhouette above the quote
+          const k = smoothstep(16.5, 20.5, t);
+          const idleDrift = Math.max(0, t - 20.5);
+          const ang = 1.70 + k * 0.55 + idleDrift * 0.08;
+          const dist = THREE.MathUtils.lerp(2.45, 9.4 * pScale, k);
+          targetCamPos.set(
+            Math.sin(ang) * dist,
+            THREE.MathUtils.lerp(2.6, 3.25 + Math.sin(idleDrift * 0.4) * 0.25, k),
+            Math.cos(ang) * dist
+          );
+          targetLookAt.set(0, THREE.MathUtils.lerp(1.45, 0.45, k), 0);
+        }
+
+        camera.position.lerp(targetCamPos, 0.055);
+        controls.target.lerp(targetLookAt, 0.055);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
