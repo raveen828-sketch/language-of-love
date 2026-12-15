@@ -36,7 +36,7 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      background: radial-gradient(ellipse at 50% 48%, #140711 0%, #070309 55%, #020104 100%);
+      background: radial-gradient(ellipse at 50% 48%, #160409 0%, #080205 56%, #020103 100%);
     }
 
     canvas {
@@ -205,8 +205,8 @@
     }
 
     .stage-pill.active::before {
-      background: #ff7fb0;
-      box-shadow: 0 0 8px #ff7fb0;
+      background: #e0284c;
+      box-shadow: 0 0 8px #e0284c;
     }
 
     @media (max-width: 640px) {
@@ -347,7 +347,7 @@
       };
 
       const fontStack = '"Cormorant Garamond", "Noto Serif", "Times New Roman", "Malgun Gothic", "Yu Mincho", "PingFang SC", "Nirmala UI", "Segoe UI", serif';
-      const rows = tint === 'petal' ? 42 : 28;
+      const rows = tint === 'petal' ? 58 : 34;
       const rowH = size / rows;
 
       ctx.textBaseline = 'middle';
@@ -356,22 +356,21 @@
       for (let r = 0; r < rows; r++) {
         let x = -rand() * 140;
         const y = (r + 0.5) * rowH;
-        const baseSize = rowH * (0.64 + rand() * 0.20);
+        const baseSize = rowH * (0.72 + rand() * 0.22);
 
         while (x < size + 80) {
           const phrase = LANGUAGES_117[Math.floor(rand() * LANGUAGES_117.length)];
-          const isItalic = rand() > 0.62;
-          const weight = rand() > 0.72 ? '500' : '400';
+          const isItalic = rand() > 0.58;
+          const weight = rand() > 0.65 ? '500' : '400';
           const fSize = baseSize * (0.90 + rand() * 0.22);
           ctx.font = `${isItalic ? 'italic ' : ''}${weight} ${fSize.toFixed(1)}px ${fontStack}`;
 
           const alpha = tint === 'petal'
-            ? (0.58 + rand() * 0.42)
-            : (0.62 + rand() * 0.36);
+            ? (0.66 + rand() * 0.34)
+            : (0.68 + rand() * 0.32);
 
           if (tint === 'petal') {
-            // Pure luminous warm-white & soft blush so shader can colorize cleanly
-            const blush = Math.floor(rand() * 35);
+            const blush = Math.floor(rand() * 30);
             ctx.fillStyle = `rgba(255, ${242 - blush}, ${248 - Math.floor(blush * 0.6)}, ${alpha.toFixed(2)})`;
           } else {
             const gShade = Math.floor(rand() * 45);
@@ -380,7 +379,7 @@
 
           ctx.fillText(phrase, x, y);
           const w = ctx.measureText(phrase).width;
-          x += w + 22 + rand() * 24;
+          x += w + 14 + rand() * 14;
         }
       }
 
@@ -430,11 +429,12 @@
     const stemTextTex = createTypographyAtlas({ size: 1024, tint: 'stem' });
 
     // ---------------------------------------------------------------
-    // Sculptural 3D Ruffled Rose / Carnation Petals (Custom GLSL Shader)
-    // 7 concentric rings, 58 overlapping petals with GPU uBloom unfolding!
+    // Sculptural Real Velvet Dark-Red Rose (Custom GLSL Shader)
+    // High-centered spiral inner bud + deeply cupped mid-petals +
+    // gracefully reflexed outer rose petals (8 rings, 62 petals!)
     // ---------------------------------------------------------------
     const flowerGroup = new THREE.Group();
-    flowerGroup.position.set(0, 0.55, 0);
+    flowerGroup.position.set(0, 0.45, 0);
     scene.add(flowerGroup);
 
     const petalUniforms = {
@@ -463,9 +463,9 @@
         varying vec2 vTexUv;
         varying float vRing;
         varying float vFresnel;
-        varying float vEdge;
+        varying float vNdotL;
+        varying float vTipGlow;
 
-        // Smooth ease
         float easeOutCubic(float t) {
           float f = clamp(t, 0.0, 1.0);
           return 1.0 - pow(1.0 - f, 3.0);
@@ -475,43 +475,43 @@
           vUv = uv;
           vRing = aRing;
 
-          // Map crisp multilingual text onto each petal without stretching
-          vTexUv = uv * vec2(0.46, 0.34) + aTexOffset;
+          // Crisp dense multilingual typography mapped cleanly across each rose petal
+          vTexUv = uv * vec2(0.40, 0.34) + aTexOffset;
 
-          // Local petal coordinates: uv.x in [0..1] across width, uv.y in [0..1] base to tip
-          float u = uv.x * 2.0 - 1.0; // -1..1
-          float v = uv.y;             // 0..1
+          float u = uv.x * 2.0 - 1.0; // -1..1 across petal width
+          float v = uv.y;             // 0..1 base to top lip
 
-          // Petal shape silhouette: narrow base -> lush wide rounded rose petal
-          float widthProfile = pow(sin(pow(v, 0.58) * 3.14159265), 0.72) * (0.72 + 0.56 * aRing);
-          float petalLen = (1.35 + 1.35 * aRing) * (0.92 + 0.16 * aRand);
-          float petalW = (0.98 + 1.05 * aRing) * widthProfile;
+          // Tall, plump, deeply cupped real-rose petal proportions:
+          // High-centered tall inner heart + lush spoon-curved outer petals
+          float belly = pow(sin(pow(v, 0.54) * 3.14159265), 0.64);
+          float widthProfile = belly * (0.62 + 0.56 * aRing);
+          float petalLen = (2.15 + 0.88 * aRing) * (0.93 + 0.14 * aRand);
+          float petalW   = (0.66 + 0.92 * aRing) * widthProfile;
 
-          // Deep romantic bowl curvature + soft organic ruffled carnation/rose rim
-          float ruffle = sin(u * 8.5 + aRand * 6.283 + aRing * 4.0) * 0.12 * pow(v, 2.2)
-                       + cos(u * 15.0 - aRand * 9.0) * 0.045 * pow(v, 3.0);
-          float cupZ = -pow(u, 2.0) * (0.42 - 0.12 * aRing) * sin(v * 3.14159) + ruffle;
+          // Deep 3D spoon/chalice curvature (curved BOTH across u AND inward along v!)
+          float uCup = -pow(u, 2.0) * mix(0.66, 0.38, aRing) * sin(v * 3.14159);
+          // Inner petals arch gently INWARD at the top like a tight spiral heart; outer petals cup outward
+          float vArch = -sin(v * 3.14159) * mix(0.55, 0.24, aRing);
+          float lipWave = sin(u * 3.14159 + aRand * 6.283) * 0.045 * pow(v, 2.4);
+          float breeze = sin(uTime * 1.1 + aAngle * 2.0 + aRing * 3.0) * 0.025 * pow(v, 2.2);
 
-          // Subtle living breeze flutter on outer tips
-          float breeze = sin(uTime * 1.15 + aAngle * 2.0 + aRing * 3.0) * 0.04 * pow(v, 2.0);
+          vec3 p = vec3(u * petalW, v * petalLen, uCup + vArch + lipWave + breeze);
 
-          // Local point before unfolding rotation
-          vec3 p = vec3(u * petalW, v * petalLen, cupZ + breeze);
-
-          // Staggered bloom unfolding: outer rings open first & wider, inner rings stay tenderly cupped
-          float stagger = clamp((uBloom - (1.0 - aRing) * 0.24) / 0.76, 0.0, 1.0);
+          // Staggered real-rose unfolding:
+          // Inner 4 rings stay tall & spiraled; mid & outer rings unfurl into a plump 3D goblet!
+          float stagger = clamp((uBloom - (1.0 - aRing) * 0.26) / 0.74, 0.0, 1.0);
           float openT = easeOutCubic(stagger);
 
-          // Upward-cupped lush rose/carnation bowl (tall inner tiers, graceful outer flare)
-          float budTilt = 0.04 + aRing * 0.15;
-          float bloomTilt = 0.12 + pow(aRing, 1.15) * 0.76 + (aRand - 0.5) * 0.08;
+          // Bud tilt -> plump tall classic rose bloom (NOT a flat saucer!)
+          float budTilt = -0.10 + aRing * 0.14;
+          float bloomTilt = -0.04 + pow(aRing, 1.48) * 0.68 + (aRand - 0.5) * 0.05;
           float tilt = mix(budTilt, bloomTilt, openT);
 
-          // Delicate outward lip curl near petal tips when blooming
-          float curl = pow(v, 2.3) * (0.06 + 0.24 * openT * aRing);
-          float totalTilt = tilt + curl;
+          // Signature rolled-back velvet lip right at the very top of outer petals
+          float reflex = pow(v, 3.6) * (0.04 + 0.36 * openT * pow(aRing, 0.95)) * (1.0 - 0.35 * u * u);
+          float totalTilt = tilt + reflex;
 
-          // Rotate around X axis (outward from stem center)
+          // Rotate outward around X
           float cT = cos(totalTilt);
           float sT = sin(totalTilt);
           vec3 tilted = vec3(
@@ -520,14 +520,16 @@
             p.y * sT + p.z * cT
           );
 
-          // Offset radially from center according to ring
-          float radialBase = 0.06 + aRing * (0.16 + 0.14 * openT);
+          // Tight spiral radial nesting for a thick, plump 3D rose globe
+          float radialBase = 0.03 + pow(aRing, 1.18) * (0.34 + 0.26 * openT);
           tilted.z += radialBase;
-          tilted.y -= aRing * 0.16 * openT;
+          // Raised inner dome, nestled outer petals
+          tilted.y += (1.0 - aRing) * 0.26 - pow(aRing, 1.4) * (0.14 + 0.16 * openT);
 
-          // Rotate around Y axis to this petal's spiral golden-angle placement
-          float cA = cos(aAngle);
-          float sA = sin(aAngle);
+          // Natural botanical spiral wrap around the vertical axis
+          float twist = (1.0 - aRing) * 0.42 * v;
+          float cA = cos(aAngle + twist);
+          float sA = sin(aAngle + twist);
           vec3 worldLocal = vec3(
             tilted.x * cA + tilted.z * sA,
             tilted.y,
@@ -537,12 +539,20 @@
           vec4 mvPos = modelViewMatrix * vec4(worldLocal, 1.0);
           gl_Position = projectionMatrix * mvPos;
 
-          // Approximate normal for silky Fresnel edge glow
-          vec3 approxN = normalize(vec3(sin(aAngle) * sin(totalTilt), cos(totalTilt), cos(aAngle) * sin(totalTilt)));
+          // True 3D curved petal normal for realistic velvet shading & layer separation!
+          vec3 localN = normalize(vec3(u * 0.55, cos(totalTilt) * 0.65 + 0.35, sin(totalTilt) + 0.45));
+          vec3 rotN = normalize(vec3(
+            localN.x * cA + localN.z * sA,
+            localN.y,
+            -localN.x * sA + localN.z * cA
+          ));
+          vec3 worldN = normalize(normalMatrix * rotN);
           vec3 viewDir = normalize(-mvPos.xyz);
-          vec3 worldN = normalize(normalMatrix * approxN);
-          vFresnel = pow(1.0 - abs(dot(worldN, viewDir)), 1.8);
-          vEdge = smoothstep(0.75, 1.0, v) + smoothstep(0.78, 1.0, abs(u));
+          vec3 lightDir = normalize(vec3(-0.45, 0.78, 0.55));
+
+          vNdotL = clamp(dot(worldN, lightDir) * 0.55 + 0.45, 0.0, 1.0);
+          vFresnel = pow(1.0 - abs(dot(worldN, viewDir)), 1.9);
+          vTipGlow = smoothstep(0.68, 1.0, v);
         }
       `,
       fragmentShader: /* glsl */ `
@@ -553,53 +563,56 @@
         varying vec2 vTexUv;
         varying float vRing;
         varying float vFresnel;
-        varying float vEdge;
+        varying float vNdotL;
+        varying float vTipGlow;
 
         void main() {
           float u = vUv.x * 2.0 - 1.0;
           float v = vUv.y;
 
-          // Soft, organically rounded heart/rose-petal SDF silhouette (zero sharp corners!)
-          float ripple = sin(u * 12.0 + vRing * 6.0) * 0.025 * smoothstep(0.5, 1.0, v);
-          float radial = length(vec2(u * 1.04, (v - 0.50) * 1.98));
-          float petalShape = 1.0 - smoothstep(0.84 + ripple, 0.99 + ripple, radial);
-          float baseFade = smoothstep(0.0, 0.14, v);
+          // Authentic rounded heart-shaped real rose petal mask
+          float topIndent = exp(-u * u * 18.0) * 0.042 * smoothstep(0.6, 1.0, v);
+          float vAdj = v + topIndent;
+          float radial = length(vec2(u * 1.04, (vAdj - 0.50) * 1.96));
+          float petalShape = 1.0 - smoothstep(0.84, 0.985, radial);
+          float baseFade = smoothstep(0.0, 0.12, v);
           float mask = petalShape * baseFade;
           if (mask < 0.01) discard;
 
-          // Sample crisp 117-language typography
+          // Sample crisp dense 117-language typography
           vec4 txt = texture2D(uTextTex, vTexUv);
 
-          // Romantic rose-pink botanical color gradient:
-          // Deep berry-rose core -> luminous rose-pink mid -> soft luminous blush rim
-          vec3 colBase = vec3(0.42, 0.07, 0.22);
-          vec3 colMid  = vec3(0.86, 0.30, 0.50);
-          vec3 colTip  = vec3(1.00, 0.72, 0.83);
+          // Deep 3D-shaded velvet dark-crimson palette:
+          // Deep oxblood/black-wine crevice shadow -> rich crimson velvet -> ruby-lit rim
+          float cupAO = smoothstep(0.0, 0.65, v) * (0.48 + 0.52 * vRing);
+          float shade = clamp(0.28 + vNdotL * 0.72, 0.18, 1.0) * (0.55 + 0.45 * cupAO);
 
-          vec3 silkCol = mix(colBase, colMid, smoothstep(0.05, 0.58, v));
-          silkCol = mix(silkCol, colTip, smoothstep(0.55, 0.98, v) * 0.72);
-          // Inner rings slightly richer, outer rings airier
-          silkCol *= (0.82 + 0.24 * vRing);
+          vec3 colShadow = vec3(0.07, 0.003, 0.018);
+          vec3 colMid    = vec3(0.48, 0.022, 0.105);
+          vec3 colLit    = vec3(0.82, 0.095, 0.220);
 
-          // Crisp glowing text in warm blush-white overlaid on translucent rose silk
-          vec3 textCol = mix(vec3(1.0, 0.82, 0.90), vec3(1.0, 0.96, 0.98), txt.a);
-          vec3 finalCol = mix(silkCol, textCol, txt.a * 0.92);
+          vec3 velvet = mix(colShadow, colMid, smoothstep(0.05, 0.55, shade));
+          velvet = mix(velvet, colLit, smoothstep(0.55, 1.0, shade) * (0.55 + 0.45 * vTipGlow));
 
-          // Silky backlit Fresnel & rim highlight (makes the layered petals glow like the video!)
-          finalCol += vec3(1.0, 0.62, 0.78) * (vFresnel * 0.26 + clamp(vEdge, 0.0, 1.0) * 0.18);
+          // Crisp warm-blush / rose-ivory typography popping cleanly across the dark velvet petals
+          vec3 textCol = mix(vec3(0.94, 0.50, 0.62), vec3(1.0, 0.90, 0.93), txt.a);
+          vec3 finalCol = mix(velvet, textCol, txt.a * (0.72 + 0.24 * shade));
 
-          // Translucent silk base + crisp solid typography strokes
-          float baseSilkAlpha = (0.14 + 0.10 * (1.0 - vRing) + vFresnel * 0.16);
-          float alpha = clamp(baseSilkAlpha + txt.a * 0.82, 0.0, 0.96) * mask * uAppear;
+          // Velvety backlit crimson rim highlight separating every single overlapping petal in 3D!
+          finalCol += vec3(0.95, 0.18, 0.34) * (vFresnel * 0.36 + vTipGlow * 0.16 * vNdotL);
+
+          // Dense, rich velvet body opacity so the 148 petals feel lush & solid
+          float baseVelvetAlpha = (0.54 + 0.20 * (1.0 - vRing) + vFresnel * 0.16);
+          float alpha = clamp(baseVelvetAlpha + txt.a * 0.65, 0.0, 0.98) * mask * uAppear;
 
           gl_FragColor = vec4(finalCol, alpha);
         }
       `
     });
 
-    // Build merged geometry for all 58 petals (1 single GPU draw call!)
+    // Build merged geometry for 148 lush rose petals across 12 concentric spiral rings (1 draw call!)
     function buildMergedPetalsGeometry() {
-      const segU = 18, segV = 18;
+      const segU = 16, segV = 16;
       const baseGeo = new THREE.PlaneGeometry(1, 1, segU, segV);
       const basePos = baseGeo.attributes.position.array;
       const baseUv = baseGeo.attributes.uv.array;
@@ -607,8 +620,8 @@
       const vPerPetal = baseGeo.attributes.position.count;
       const iPerPetal = baseIdx.length;
 
-      // 7 concentric rings, 58 petals total
-      const ringCounts = [5, 7, 8, 9, 9, 10, 10];
+      // 12 dense concentric spiral rings = 148 sculpted velvet rose petals!
+      const ringCounts = [6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 17];
       const totalPetals = ringCounts.reduce((a, b) => a + b, 0);
 
       const positions = new Float32Array(totalPetals * vPerPetal * 3);
@@ -681,9 +694,9 @@
     flowerGroup.add(petalsMesh);
 
     // ---------------------------------------------------------------
-    // Glowing Emerald Pistil / Center Heart (like 0:10 in the video!)
+    // Deep Velvet Ruby Heart Glow (tucked softly inside the spiral rose center)
     // ---------------------------------------------------------------
-    const heartGeo = new THREE.SphereGeometry(0.18, 24, 24);
+    const heartGeo = new THREE.SphereGeometry(0.16, 20, 20);
     const heartMat = new THREE.ShaderMaterial({
       uniforms: {
         uAppear: petalUniforms.uAppear,
@@ -708,16 +721,96 @@
         varying vec3 vN;
         varying vec3 vV;
         void main() {
-          float core = pow(max(0.0, dot(vN, vV)), 1.6);
-          float pulse = 0.85 + 0.15 * sin(uTime * 2.2);
-          vec3 col = mix(vec3(0.28, 0.92, 0.65), vec3(0.88, 1.0, 0.94), core);
-          gl_FragColor = vec4(col, core * 0.85 * pulse * uAppear);
+          float core = pow(max(0.0, dot(vN, vV)), 2.0);
+          float pulse = 0.85 + 0.15 * sin(uTime * 1.9);
+          vec3 col = mix(vec3(0.45, 0.03, 0.12), vec3(0.95, 0.22, 0.36), core);
+          gl_FragColor = vec4(col, core * 0.45 * pulse * uAppear);
         }
       `
     });
     const heartMesh = new THREE.Mesh(heartGeo, heartMat);
-    heartMesh.position.set(0, 0.25, 0);
+    heartMesh.position.set(0, 0.45, 0);
     flowerGroup.add(heartMesh);
+
+    // ---------------------------------------------------------------
+    // 5 Pointed Green Rose Calyx Sepals + 2 Rose Stem Leaves (Green Text!)
+    // ---------------------------------------------------------------
+    const sepalMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTextTex: { value: stemTextTex },
+        uAppear: petalUniforms.uAppear,
+        uBloom: petalUniforms.uBloom
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D uTextTex;
+        uniform float uAppear;
+        varying vec2 vUv;
+        void main() {
+          float u = vUv.x * 2.0 - 1.0;
+          float v = vUv.y;
+          // Pointed lanceolate rose sepal / leaf silhouette
+          float halfW = pow(sin(pow(v, 0.65) * 3.14159265), 0.9) * (1.0 - 0.18 * v);
+          float mask = (1.0 - smoothstep(halfW * 0.82, halfW, abs(u))) * smoothstep(0.0, 0.08, v);
+          if (mask < 0.01) discard;
+          vec4 txt = texture2D(uTextTex, vUv * vec2(0.55, 0.55));
+          vec3 leafCol = mix(vec3(0.04, 0.20, 0.10), vec3(0.16, 0.54, 0.28), smoothstep(0.0, 0.9, v));
+          vec3 col = mix(leafCol, vec3(0.52, 0.96, 0.66), txt.a * 0.85);
+          gl_FragColor = vec4(col, clamp(0.32 + txt.a * 0.68, 0.0, 0.94) * mask * uAppear);
+        }
+      `
+    });
+
+    // 5 calyx sepals cradling the underside of the crimson rose
+    for (let s = 0; s < 5; s++) {
+      const ang = (s / 5) * Math.PI * 2 + 0.3;
+      const sGeo = new THREE.PlaneGeometry(0.62, 1.45, 8, 12);
+      const pos = sGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const px = pos.getX(i);
+        const py = Math.max(0, pos.getY(i) + 0.725); // 0..1.45
+        const t = Math.max(0, Math.min(1, py / 1.45));
+        // Arch outward & curve softly under the rose cup
+        const zArch = Math.pow(t, 1.35) * 0.78;
+        const yArch = py * 0.68 - Math.pow(t, 2.2) * 0.42;
+        pos.setXYZ(i, px, yArch, zArch);
+      }
+      sGeo.computeVertexNormals();
+      const sMesh = new THREE.Mesh(sGeo, sepalMat);
+      sMesh.rotation.y = ang;
+      sMesh.position.set(0, -0.05, 0);
+      flowerGroup.add(sMesh);
+    }
+
+    // 2 delicate green text-made rose leaves branching off the stem
+    const leafSpecs = [
+      { y: -1.45, x: -0.10, rotY: 0.45, rotZ: -0.78, scale: 1.0 },
+      { y: -2.25, x: -0.18, rotY: -2.65, rotZ: -0.82, scale: 0.92 }
+    ];
+    for (const lf of leafSpecs) {
+      const lGeo = new THREE.PlaneGeometry(0.95 * lf.scale, 1.65 * lf.scale, 8, 12);
+      const pos = lGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const px = pos.getX(i);
+        const py = Math.max(0, pos.getY(i) + 0.825 * lf.scale);
+        const t = Math.max(0, Math.min(1, py / (1.65 * lf.scale)));
+        const archZ = Math.sin(t * Math.PI) * 0.22 - Math.pow(t, 2.0) * 0.25;
+        pos.setXYZ(i, px, py, archZ);
+      }
+      const lMesh = new THREE.Mesh(lGeo, sepalMat);
+      lMesh.position.set(lf.x, lf.y, 0.02);
+      lMesh.rotation.set(0.18, lf.rotY, lf.rotZ);
+      flowerGroup.add(lMesh);
+    }
 
     // ---------------------------------------------------------------
     // Curved Emerald Typography Stem (Built from Green "I Love You" Words)
@@ -768,10 +861,10 @@
     flowerGroup.add(stemMesh);
 
     // ---------------------------------------------------------------
-    // GPU-Instanced Swirling 3D "I Love You" Text Cloud (2,400 Phrases!)
-    // Swirls in from the dark void to assemble the glowing rosebud & stem
+    // GPU-Instanced Swirling 3D "I Love You" Text Cloud (4,200 Phrases!)
+    // Swirls in from the dark void to assemble the glowing velvet rose & stem
     // ---------------------------------------------------------------
-    const SWIRL_COUNT = 2400;
+    const SWIRL_COUNT = 4200;
     const swirlPlane = new THREE.PlaneGeometry(1.0, 0.22);
 
     const aStartPos = new Float32Array(SWIRL_COUNT * 3);
@@ -822,12 +915,12 @@
         aTargetPos[i * 3 + 2] = Math.sin(bAng) * bRad;
       }
 
-      // Random UV slice from our 2048px 117-language atlas
-      const row = Math.floor(sRand() * 42);
+      // Random UV slice from our dense 58-row 2048px 117-language atlas
+      const row = Math.floor(sRand() * 58);
       aUvSlice[i * 4] = sRand() * 0.72;
-      aUvSlice[i * 4 + 1] = row / 42;
+      aUvSlice[i * 4 + 1] = row / 58;
       aUvSlice[i * 4 + 2] = 0.18 + sRand() * 0.14;
-      aUvSlice[i * 4 + 3] = 1.0 / 42;
+      aUvSlice[i * 4 + 3] = 1.0 / 58;
 
       aSwirlMeta[i * 4] = sRand() * 0.42;             // delay
       aSwirlMeta[i * 4 + 1] = 0.42 + sRand() * 0.72;  // scale
@@ -915,8 +1008,8 @@
           vec4 txt = texture2D(uTextTex, vUv);
           if (txt.a < 0.06) discard;
 
-          vec3 pinkCol = vec3(1.0, 0.46, 0.70);
-          vec3 stemCol = vec3(0.32, 0.96, 0.62);
+          vec3 pinkCol = vec3(0.86, 0.10, 0.24);
+          vec3 stemCol = vec3(0.24, 0.82, 0.48);
           vec3 col = mix(pinkCol, stemCol, vIsStem);
 
           float alpha;
@@ -1170,17 +1263,17 @@
           );
           targetLookAt.set(0.35 * k, 1.45, 0.25 * k);
         } else {
-          // Stage 4: Pull back to the iconic hero silhouette above the quote
+          // Stage 4: Pull back to the iconic 3/4 hero rose silhouette above the quote
           const k = smoothstep(16.5, 20.5, t);
           const idleDrift = Math.max(0, t - 20.5);
           const ang = 1.70 + k * 0.55 + idleDrift * 0.08;
-          const dist = THREE.MathUtils.lerp(2.45, 9.4 * pScale, k);
+          const dist = THREE.MathUtils.lerp(2.45, 9.2 * pScale, k);
           targetCamPos.set(
             Math.sin(ang) * dist,
-            THREE.MathUtils.lerp(2.6, 3.25 + Math.sin(idleDrift * 0.4) * 0.25, k),
+            THREE.MathUtils.lerp(2.6, 4.55 + Math.sin(idleDrift * 0.4) * 0.25, k),
             Math.cos(ang) * dist
           );
-          targetLookAt.set(0, THREE.MathUtils.lerp(1.45, 0.45, k), 0);
+          targetLookAt.set(0, THREE.MathUtils.lerp(1.45, 0.55, k), 0);
         }
 
         camera.position.lerp(targetCamPos, 0.055);
